@@ -31,3 +31,8 @@
 | `skill/shinsen-formation/SKILL.md` | Claude 用 SKILL（データと一緒に zip にしてアップロード） |
 | `templates/` | 架空の武将・戦法・特性・兵学で書いたサンプルデータ |
 | `FORMAT.md` | データの書式 |
+
+## 補足
+
+本ツールは個人が作った非公式のツールです。
+ゲームの開発元・運営元とは関係ありません。
