@@ -1,7 +1,8 @@
 // アプリ本体だけをキャッシュしてオフラインで動かす（データは IndexedDB 側）。
-// ファイルを更新したら VERSION を上げる。
-const VERSION = 'shinsen-tool-v13';
-const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+// ファイルを更新したら V を上げ、index.html の ?v= も同じ番号にする（HTML と JS・CSS の版がずれないように）。
+const V = '16';
+const VERSION = 'shinsen-tool-v' + V;
+const ASSETS = ['./', './index.html', './app.js?v=' + V, './style.css?v=' + V, './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

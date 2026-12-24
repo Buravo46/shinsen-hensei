@@ -3,44 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#24496f">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#14304f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- 上のバーは明るさの設定によらず藍なので、時計の白い文字がいつも読める -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="真戦編成">
 <title>真戦 編成ノート</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- ?v= は sw.js の V と同じ番号にする（HTML と JS・CSS の版がずれないように） -->
+<link rel="stylesheet" href="style.css?v=16">
 </head>
-<body>
-<header class="appbar">
-  <h1 id="title">武将</h1>
-  <span id="dataStatus" class="status"></span>
+<body data-tab="home">
+<!-- 亀甲の札の形。色は使う側の --c（地）と --ring（内側の線）で決まる -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+  <symbol id="hx" viewBox="0 0 48 52" overflow="visible">
+    <path style="fill:var(--c);stroke:var(--edge,none)" stroke-width="1.400" d="M19.670 3.500Q24 1 28.330 3.500L41.320 11Q45.650 13.500 45.650 18.500V33.500Q45.650 38.500 41.320 41L28.330 48.500Q24 51 19.670 48.500L6.680 41Q2.350 38.500 2.350 33.500V18.500Q2.350 13.500 6.680 11Z"/>
+    <path fill="url(#sheen)" d="M19.670 3.500Q24 1 28.330 3.500L41.320 11Q45.650 13.500 45.650 18.500V33.500Q45.650 38.500 41.320 41L28.330 48.500Q24 51 19.670 48.500L6.680 41Q2.350 38.500 2.350 33.500V18.500Q2.350 13.500 6.680 11Z"/>
+    <path fill="none" stroke-width="1.300" style="stroke:var(--ring,rgba(255,255,255,.5))" d="M20.700 7.900Q24 6 27.300 7.900L38.200 14.200Q41.500 16.100 41.500 19.900V32.100Q41.500 35.900 38.200 37.800L27.300 44.100Q24 46 20.700 44.100L9.800 37.800Q6.500 35.900 6.500 32.100V19.900Q6.500 16.100 9.800 14.200Z"/>
+  </symbol>
+  <symbol id="hx-blank" viewBox="0 0 48 52" overflow="visible">
+    <path style="fill:var(--c,transparent);stroke:var(--ring,var(--field))" stroke-width="1.700" stroke-dasharray="4.500 3.500" stroke-linecap="round" d="M19.670 3.500Q24 1 28.330 3.500L41.320 11Q45.650 13.500 45.650 18.500V33.500Q45.650 38.500 41.320 41L28.330 48.500Q24 51 19.670 48.500L6.680 41Q2.350 38.500 2.350 33.500V18.500Q2.350 13.500 6.680 11Z"/>
+  </symbol>
+</svg>
+
+<header class="appbar" id="appbar">
+  <h1 id="title" tabindex="-1">真戦 編成ノート</h1>
+  <p id="dataStatus" class="cap"></p>
 </header>
 
-<main id="view"></main>
+<!-- 読み込みが 0.2 秒より長いときだけ、仮の枠が見える（style.css の .skeleton） -->
+<main id="view" aria-busy="true">
+  <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</main>
 
-<nav class="tabbar" id="tabbar">
-  <button data-tab="home" class="on"><span class="ico">⌂</span><span>ホーム</span></button>
-  <button data-tab="generals"><span class="ico">将</span><span>武将</span></button>
-  <button data-tab="tactics"><span class="ico">策</span><span>戦法</span></button>
-  <button data-tab="request"><span class="ico">陣</span><span>依頼</span></button>
-  <button data-tab="settings"><span class="ico">⚙</span><span>設定</span></button>
+<div class="actionbar" id="actionbar" hidden></div>
+
+<!-- 今いる画面だけ、線の絵（.o）が塗りの絵（.f）に変わる -->
+<nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
+  <button type="button" data-act="tab" data-v="home"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="o"><path d="M3.500 11.500 12 4l8.500 7.500"/><path d="M6 10v10h12V10"/><path d="M10 20v-5.500h4V20"/></g><path class="f" d="M10.900 3.400 2.800 10.600c-.7.600-.3 1.700.6 1.700H5V19a2 2 0 0 0 2 2h2.800v-5.200c0-.6.5-1.100 1.100-1.100h2.200c.6 0 1.100.5 1.100 1.100V21H17a2 2 0 0 0 2-2v-6.700h1.600c.9 0 1.300-1.100.6-1.700l-8.100-7.200a1.700 1.700 0 0 0-2.200 0z"/></svg></span><span class="tabname">ホーム</span></button>
+  <button type="button" data-act="tab" data-v="generals"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="o"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-3.800 3.700-6 7.500-6s6.700 2.200 7.500 6"/></g><g class="f"><circle cx="12" cy="7.700" r="4.700"/><path d="M12 13.700c-4.400 0-7.700 2.500-8.500 6.200-.1.600.3 1.100.9 1.100h15.200c.6 0 1-.5.9-1.100-.8-3.700-4.100-6.200-8.500-6.200z"/></g></svg></span><span class="tabname">武将</span></button>
+  <button type="button" data-act="tab" data-v="tactics"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="o"><path d="M12 6.500C10 5 7 4.500 4 4.500V18c3 0 6 .5 8 2 2-1.500 5-2 8-2V4.500c-3 0-6 .5-8 2z"/><path d="M12 6.500V20"/></g><path class="f" d="M11.100 6.100C9.100 4.500 6.400 3.700 4 3.600a1 1 0 0 0-1 1V18a1 1 0 0 0 1 1c2.500.1 5.100.7 7.100 2.200zM12.900 6.100c2-1.600 4.700-2.400 7.100-2.500a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1c-2.500.1-5.100.7-7.100 2.200z"/></svg></span><span class="tabname">戦法</span></button>
+  <button type="button" data-act="tab" data-v="request"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="o"><path d="M4 5h16v11.500h-9L6.500 20v-3.500H4z"/><path d="M8 9h8M8 12.500h5"/></g><path class="f" d="M5 4a2 2 0 0 0-2 2v9.500a2 2 0 0 0 2 2h.8v2.700c0 .7.8 1.100 1.300.6l4.200-3.300H19a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path class="f cut" d="M7.800 8.800h8.400M7.800 12.700h5.200"/></svg></span><span class="tabname">依頼</span></button>
+  <button type="button" data-act="tab" data-v="settings"><span class="pill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="o"><circle cx="12" cy="12" r="3"/><path d="M10.500 2.700 13.500 2.700 13.700 5 15.700 5.800 17.500 4.400 19.600 6.500 18.200 8.300 19 10.300 21.300 10.500 21.300 13.500 19 13.700 18.200 15.700 19.600 17.500 17.500 19.600 15.700 18.200 13.700 19 13.500 21.300 10.500 21.300 10.300 19 8.300 18.200 6.500 19.600 4.400 17.500 5.800 15.700 5 13.700 2.700 13.500 2.700 10.500 5 10.300 5.800 8.300 4.400 6.500 6.500 4.400 8.300 5.800 10.300 5z"/></g><path class="f" fill-rule="evenodd" d="M10.500 1.700h3l1 2.300 1.300.5 2-1.200 2.900 2.900-1.200 2 .5 1.300 2.300 1v3l-2.300 1-.5 1.300 1.200 2-2.900 2.900-2-1.200-1.300.5-1 2.300h-3l-1-2.300-1.300-.5-2 1.200-2.900-2.900 1.200-2-.5-1.300-2.300-1v-3l2.300-1 .5-1.300-1.200-2 2.900-2.900 2 1.200L9.500 4zM12 8.700a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z"/></svg></span><span class="tabname">設定</span></button>
 </nav>
 
-<div id="sheetBg" class="sheet-bg" hidden></div>
-<section id="sheet" class="sheet" hidden aria-modal="true" role="dialog">
-  <div class="sheet-grip"></div>
-  <div id="sheetBody"></div>
+<div class="scrim" id="sheetBg" data-act="closeAll" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden>
+  <div class="sheet-head" id="sheetHead"></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
 </section>
-<div id="toast" class="toast" hidden></div>
+
+<div class="scrim over" id="dialogBg" hidden></div>
+<section class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogBody" tabindex="-1" hidden></section>
+
+<div class="toast" id="toast" hidden></div>
+<p class="vh" id="live" role="status"></p>
 
 <input type="file" id="fileInput" accept=".md,text/markdown,text/plain" multiple hidden>
 <input type="file" id="dirInput" webkitdirectory hidden>
 <input type="file" id="jsonInput" accept=".json,application/json" hidden>
 
-<script src="app.js"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
